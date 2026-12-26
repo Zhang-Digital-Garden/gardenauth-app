@@ -1,0 +1,804 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="GardenAuth" />
+<meta name="theme-color" content="#F2F2F7" />
+<link rel="manifest" href="./manifest.json" />
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+<link rel="icon" type="image/svg+xml" href="./icon.svg" />
+<title>GardenAuth · 移动授权台</title>
+<style>
+:root{
+  --bg:#F2F2F7;--card:#FFFFFF;--ink:#111827;--muted:#6B7280;--line:#E5E7EB;
+  --brand:#2563EB;--brand-d:#1D4ED8;--brand-s:#EFF6FF;
+  --ok:#16A34A;--ok-s:#F0FDF4;--warn:#D97706;--warn-s:#FFFBEB;
+  --bad:#DC2626;--bad-s:#FEF2F2;
+  --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;height:100%;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",sans-serif;
+  font-size:15px;-webkit-font-smoothing:antialiased;}
+button,input,textarea,select{font:inherit;color:inherit;}
+button{cursor:pointer;border:none;background:none;}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;}
+.hidden{display:none!important;}
+.app{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:560px;margin:0 auto;position:relative;background:var(--bg);}
+.topbar{
+  position:sticky;top:0;z-index:20;
+  padding:calc(var(--safe-t) + 10px) 16px 10px;
+  background:rgba(255,255,255,0.88);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-bottom:1px solid rgba(0,0,0,0.06);
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.topbar-l{display:flex;align-items:center;gap:10px;min-width:0;}
+.brand-dot{width:30px;height:30px;border-radius:9px;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0;}
+.topbar h1{margin:0;font-size:17px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.topbar-actions{display:flex;align-items:center;gap:6px;flex-shrink:0;}
+.icon-btn{width:34px;height:34px;border-radius:10px;background:#F3F4F6;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;}
+.icon-btn:active{background:#E5E7EB;}
+.icon-btn svg{width:17px;height:17px;}
+.spin{animation:spin 0.8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px calc(86px + var(--safe-b));}
+.card{background:var(--card);border-radius:16px;padding:16px;box-shadow:0 1px 2px rgba(0,0,0,0.04);margin-bottom:12px;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
+.stat{background:var(--card);border-radius:16px;padding:14px;text-align:left;box-shadow:0 1px 2px rgba(0,0,0,0.04);}
+.stat .k{font-size:12px;color:var(--muted);margin-bottom:6px;}
+.stat .v{font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.1;}
+.stat.warn .v{color:var(--warn);}
+.stat.bad .v{color:var(--bad);}
+.stat.ok .v{color:var(--ok);}
+.stat.brand .v{color:var(--brand);}
+.row-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;}
+.row-head h2{margin:0;font-size:15px;font-weight:700;}
+.muted{color:var(--muted);font-size:12px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 14px;border-radius:12px;font-size:14px;font-weight:600;transition:opacity .15s,background .15s;}
+.btn:active{opacity:.75;}
+.btn-block{width:100%;}
+.btn-pri{background:var(--brand);color:#fff;}
+.btn-sec{background:#F3F4F6;color:var(--ink);}
+.btn-ok{background:var(--ok-s);color:var(--ok);border:1px solid #BBF7D0;}
+.btn-bad{background:var(--bad-s);color:var(--bad);border:1px solid #FECACA;}
+.btn-sm{padding:6px 10px;border-radius:9px;font-size:12px;}
+.field{margin-bottom:12px;}
+.field label{display:block;font-size:12px;font-weight:600;color:#374151;margin-bottom:6px;}
+.input,.textarea{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:#FAFAFC;font-size:15px;outline:none;}
+.input:focus,.textarea:focus{border-color:var(--brand);background:#fff;box-shadow:0 0 0 3px rgba(37,99,235,.12);}
+.textarea{min-height:92px;resize:vertical;line-height:1.5;}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
+.chip{padding:6px 11px;border-radius:999px;font-size:12px;font-weight:500;background:#fff;color:var(--muted);border:1px solid var(--line);white-space:nowrap;}
+.chip.on{background:var(--brand);color:#fff;border-color:var(--brand);}
+.chip.warn{background:var(--warn-s);color:#92400E;border-color:#FCD34D;}
+.pill{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap;}
+.p-ok{background:var(--ok-s);color:var(--ok);}
+.p-idle{background:#F3F4F6;color:var(--muted);}
+.p-warn{background:var(--warn-s);color:#92400E;}
+.p-bad{background:var(--bad-s);color:var(--bad);}
+.p-brand{background:var(--brand-s);color:var(--brand);}
+.list-item{display:flex;flex-direction:column;gap:6px;padding:13px 14px;border-radius:14px;background:#fff;margin-bottom:8px;box-shadow:0 1px 2px rgba(0,0,0,0.03);text-align:left;width:100%;}
+.list-item:active{background:#F9FAFB;}
+.li-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.li-title{font-size:14px;font-weight:700;word-break:break-all;}
+.li-meta{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--muted);align-items:center;}
+.seg{display:flex;gap:8px;}
+.seg label{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:14px;font-weight:600;cursor:pointer;}
+.seg input{accent-color:var(--brand);width:16px;height:16px;}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border-radius:12px;background:#F9FAFB;border:1px solid var(--line);margin-bottom:12px;}
+.switch-row input[type=checkbox]{width:22px;height:22px;accent-color:var(--brand);flex-shrink:0;}
+.serial-box{padding:16px;border-radius:14px;background:#F8FAFC;border:1px solid var(--line);text-align:center;margin:10px 0 14px;}
+.serial-code{font-size:21px;font-weight:800;letter-spacing:.06em;color:var(--ink);word-break:break-all;user-select:all;}
+.tabbar{
+  position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:560px;z-index:25;
+  padding:6px 8px calc(6px + var(--safe-b));
+  background:rgba(255,255,255,0.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-top:1px solid rgba(0,0,0,0.08);
+  display:grid;grid-template-columns:repeat(4,1fr);
+}
+.tab{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 0;color:var(--muted);font-size:11px;font-weight:500;}
+.tab svg{width:22px;height:22px;}
+.tab.on{color:var(--brand);font-weight:600;}
+.lock-screen{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;}
+.lock-card{width:100%;max-width:360px;background:#fff;border-radius:24px;padding:28px 22px;box-shadow:0 12px 32px rgba(15,23,42,.08);text-align:center;}
+.lock-logo{width:56px;height:56px;border-radius:16px;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;}
+.lock-logo svg{width:30px;height:30px;}
+.sheet-mask{position:fixed;inset:0;z-index:40;background:rgba(15,23,42,.42);display:flex;align-items:flex-end;justify-content:center;}
+.sheet{width:100%;max-width:560px;max-height:88dvh;background:var(--bg);border-radius:22px 22px 0 0;overflow-y:auto;padding:10px 16px calc(20px + var(--safe-b));box-shadow:0 -10px 30px rgba(0,0,0,.18);}
+.sheet-handle{width:38px;height:4px;border-radius:99px;background:#CBD5E1;margin:0 auto 12px;}
+.dev-item{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:10px;border-radius:10px;background:#F8FAFC;border:1px solid var(--line);margin-bottom:6px;}
+.dev-fp{font-size:11px;word-break:break-all;color:#334155;flex:1;}
+.toast{position:fixed;top:calc(var(--safe-t) + 12px);left:50%;transform:translateX(-50%);z-index:60;
+  padding:10px 16px;border-radius:999px;background:#111827;color:#fff;font-size:13px;font-weight:600;
+  box-shadow:0 8px 24px rgba(0,0,0,.22);max-width:90vw;text-align:center;transition:opacity .2s;}
+.toast.err{background:var(--bad);}
+.toast.ok{background:var(--ok);}
+.bump-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;}
+.bump-btn{padding:4px 8px;border-radius:8px;background:#F3F4F6;border:1px solid var(--line);font-size:12px;font-weight:600;}
+</style>
+</head>
+<body>
+<div id="toast" class="toast hidden"></div>
+
+<!-- 登录锁屏 -->
+<div id="lock-screen" class="lock-screen">
+  <form id="login-form" class="lock-card" autocomplete="on">
+    <div class="lock-logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 7.8-7 9.5C8 18.8 5 15.5 5 11V6l7-3z"/><path d="M9.5 11.8l1.8 1.8 3.5-3.8"/></svg>
+    </div>
+    <h2 style="margin:0;font-size:20px;font-weight:700;">GardenAuth 授权台</h2>
+    <p class="muted" style="margin:6px 0 18px;">Graft3DM 移动售后与发单 · 凭据全程留云端</p>
+        <div id="conn-summary" class="hidden" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:10px;background:#F3F4F6;margin-bottom:10px;font-size:12px;text-align:left;">
+      <span id="conn-summary-text" class="mono muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+      <button type="button" onclick="toggleConnEdit(true)" style="color:var(--brand);font-weight:600;flex-shrink:0;">修改</button>
+    </div>
+    <div id="conn-fields" style="text-align:left;">
+      <div class="field">
+        <label>后端服务地址（首次填写，仅存本机）</label>
+        <input id="cfg-url" type="url" inputmode="url" autocapitalize="none" autocorrect="off" class="input mono" style="font-size:13px;" placeholder="https://your-scf-domain" />
+      </div>
+      <div class="field">
+        <label>管理入口路径（如 /admin 或自定义路径）</label>
+        <input id="cfg-path" type="text" autocapitalize="none" autocorrect="off" class="input mono" style="font-size:13px;" placeholder="/admin" />
+      </div>
+    </div>
+    <input type="text" name="username" value="gardenauth-admin" autocomplete="username" class="hidden" aria-hidden="true" />
+    <div class="field" style="text-align:left;">
+      <input id="login-pw" name="password" type="password" autocomplete="current-password" class="input" placeholder="输入管理口令（支持 Face ID 自动填充）" required />
+    </div>
+    <button id="login-btn" type="submit" class="btn btn-pri btn-block">解锁进入</button>
+    <p id="login-err" class="hidden" style="color:var(--bad);font-size:12px;margin:10px 0 0;"></p>
+  </form>
+</div>
+
+<!-- 主应用 -->
+<div id="app" class="app hidden">
+  <header class="topbar">
+    <div class="topbar-l">
+      <div class="brand-dot">G3D</div>
+      <h1 id="top-title">总览</h1>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="icon-btn" id="btn-refresh" title="刷新同步" aria-label="刷新">
+        <svg id="refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="btn-logout" title="锁定退出" aria-label="退出">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 总览 -->
+    <section id="tab-dashboard">
+      <div class="grid2">
+        <button type="button" class="stat brand" onclick="goTab('licenses','全部')"><div class="k">总订单数</div><div class="v mono" id="st-total">0</div></button>
+        <button type="button" class="stat ok" onclick="goTab('licenses','已登记')"><div class="k">已绑定设备</div><div class="v mono" id="st-devs">0</div></button>
+        <button type="button" class="stat" onclick="goTab('licenses','已满 2 台')"><div class="k">已满 2 台</div><div class="v mono" id="st-full">0</div></button>
+        <button type="button" class="stat warn" onclick="goTab('licenses','解绑 ≥ 4 次')"><div class="k">解绑预警 ≥4</div><div class="v mono" id="st-warn">0</div></button>
+      </div>
+      <div class="card">
+        <div class="row-head"><h2>快捷操作</h2><span class="muted mono" id="st-meta">SCF · k1</span></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button type="button" class="btn btn-pri" onclick="goTab('new-order')">+ 新建发单</button>
+          <button type="button" class="btn btn-sec" onclick="goTab('announcements')">公告与更新</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row-head"><h2>最近订单</h2><button type="button" class="muted" style="color:var(--brand);font-weight:600;" onclick="goTab('licenses','全部')">查看全部 →</button></div>
+        <div id="recent-list"></div>
+      </div>
+    </section>
+
+    <!-- 开单 -->
+    <section id="tab-new-order" class="hidden">
+      <div class="card" id="create-card">
+        <div class="row-head"><h2>新建正式订单</h2><span class="pill p-ok">直连飞书 · 可激活</span></div>
+        <form id="create-form">
+          <div class="field">
+            <label>授权产品</label>
+            <div class="seg">
+              <label><input type="checkbox" id="co-blender" checked /> Blender</label>
+              <label><input type="checkbox" id="co-rhino" checked /> Rhino</label>
+            </div>
+          </div>
+          <div class="field">
+            <label>订单号（留空自动生成）</label>
+            <div style="display:flex;gap:8px;">
+              <input id="co-prefix" class="input mono" value="G3D" maxlength="24" style="width:92px;" placeholder="前缀" />
+              <input id="co-order" class="input mono" maxlength="96" placeholder="手填单号或留空随机" style="flex:1;" />
+            </div>
+          </div>
+          <label class="switch-row">
+            <div>
+              <div style="font-size:14px;font-weight:600;">启用派生种子（同码补发）</div>
+              <div class="muted">推荐开启，后续丢码可随时同号补发原序列号</div>
+            </div>
+            <input type="checkbox" id="co-derived" checked />
+          </label>
+          <div class="field">
+            <label>客户备注（微信名 / 用途）</label>
+            <input id="co-note" class="input" maxlength="120" placeholder="例如：张三 · 微信" />
+          </div>
+          <div class="field">
+            <label>买家邮箱（选填）</label>
+            <input id="co-email" type="email" class="input" maxlength="120" placeholder="选填" />
+          </div>
+          <button id="co-submit" type="submit" class="btn btn-pri btn-block">写入飞书并生成序列号</button>
+        </form>
+      </div>
+
+      <div class="card hidden" id="result-card">
+        <div class="row-head">
+          <h2>开单成功</h2>
+          <button type="button" class="btn btn-sec btn-sm" onclick="resetCreate()">再开一单</button>
+        </div>
+        <div class="muted" id="res-meta"></div>
+        <div class="serial-box">
+          <div class="muted" style="margin-bottom:6px;">序列号（明文仅本次显示）</div>
+          <div class="serial-code mono" id="res-serial"></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button type="button" class="btn btn-sec" onclick="copyText(state.lastSerial,'序列号已复制')">复制序列号</button>
+          <button type="button" class="btn btn-pri" onclick="copyDispatch(state.lastOrder,state.lastSerial)">复制发客话术</button>
+        </div>
+        <p class="muted" style="margin:10px 0 0;line-height:1.5;">发客话术会自动附带当前生效公告里的下载链接与联系方式，直接粘贴发给微信买家即可。</p>
+      </div>
+    </section>
+
+    <!-- 订单列表 -->
+    <section id="tab-licenses" class="hidden">
+      <div class="field" style="margin-bottom:10px;">
+        <input id="lic-search" type="search" class="input" placeholder="搜索订单号 / 授权 ID / 备注 / 邮箱" oninput="renderLicenses()" />
+      </div>
+      <div id="lic-chips" class="chips"></div>
+      <div id="lic-list"></div>
+    </section>
+
+    <!-- 公告 -->
+    <section id="tab-announcements" class="hidden">
+      <div class="card">
+        <div class="row-head">
+          <h2>公告列表</h2>
+          <button type="button" class="btn btn-sec btn-sm" onclick="editAnn(null)">+ 新建</button>
+        </div>
+        <div id="ann-list"></div>
+      </div>
+      <div class="card">
+        <div class="row-head">
+          <h2 id="ann-form-title">新建公告</h2>
+          <button type="button" id="ann-del-btn" class="btn btn-bad btn-sm hidden" onclick="deleteAnn()">删除</button>
+        </div>
+        <form id="ann-form">
+          <div class="field">
+            <label>版本号</label>
+            <input id="ann-version" class="input mono" placeholder="如 1.0.2" />
+            <div class="bump-row">
+              <button type="button" class="bump-btn mono" onclick="bumpVer('patch+')">+0.0.1</button>
+              <button type="button" class="bump-btn mono" onclick="bumpVer('patch-')">-0.0.1</button>
+              <button type="button" class="bump-btn mono" onclick="bumpVer('minor+')">+0.1.0</button>
+              <button type="button" class="bump-btn mono" onclick="bumpVer('major+')">+1.0.0</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>版本说明</label>
+            <input id="ann-notes" class="input" placeholder="一句话说明更新内容" />
+          </div>
+          <div class="field">
+            <label>公告正文</label>
+            <textarea id="ann-body" class="textarea" placeholder="展示给插件用户的公告内容"></textarea>
+          </div>
+          <div class="field">
+            <label>联系方式</label>
+            <input id="ann-contact" class="input" placeholder="微信 / 邮箱" />
+          </div>
+          <div class="field">
+            <label>下载链接（选填，同步到插件）</label>
+            <input id="ann-dl" type="url" class="input mono" placeholder="https://github.com/..." />
+          </div>
+          <label class="switch-row">
+            <div>
+              <div style="font-size:14px;font-weight:600;">设为当前生效</div>
+              <div class="muted">保存后自动停用其他旧公告</div>
+            </div>
+            <input type="checkbox" id="ann-active" />
+          </label>
+          <button type="submit" class="btn btn-pri btn-block">保存到飞书公告表</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button type="button" class="tab on" data-tab="dashboard" onclick="goTab('dashboard')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span>总览</span>
+    </button>
+    <button type="button" class="tab" data-tab="new-order" onclick="goTab('new-order')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+      <span>开单</span>
+    </button>
+    <button type="button" class="tab" data-tab="licenses" onclick="goTab('licenses')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+      <span>订单</span>
+    </button>
+    <button type="button" class="tab" data-tab="announcements" onclick="goTab('announcements')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
+      <span>公告</span>
+    </button>
+  </nav>
+</div>
+
+<!-- 订单详情 Sheet -->
+<div id="sheet-mask" class="sheet-mask hidden" onclick="if(event.target===this)closeSheet()">
+  <div class="sheet" id="sheet-body"></div>
+</div>
+
+<script>
+const TOKEN_KEY = 'ga_admin_token_v1';
+const CFG_URL_KEY = 'ga_admin_scf_url_v1';
+const CFG_PATH_KEY = 'ga_admin_path_v1';
+function normUrl(u) { return String(u || '').trim().replace(/\/+$/, ''); }
+function normPath(p) {
+  let s = String(p || '').trim();
+  if (!s) return '/admin';
+  if (!s.startsWith('/')) s = '/' + s;
+  return s.replace(/\/+$/, '') || '/admin';
+}
+function getApiBase() {
+  const u = normUrl(localStorage.getItem(CFG_URL_KEY));
+  const p = normPath(localStorage.getItem(CFG_PATH_KEY));
+  return u ? (u + p) : '';
+}
+function toggleConnEdit(show) {
+  const hasCfg = !!normUrl(localStorage.getItem(CFG_URL_KEY));
+  const editing = show || !hasCfg;
+  $('conn-fields').classList.toggle('hidden', !editing);
+  $('conn-summary').classList.toggle('hidden', editing);
+  if (!editing) {
+    const u = normUrl(localStorage.getItem(CFG_URL_KEY)).replace(/^https?:\/\//i, '');
+    $('conn-summary-text').textContent = u + normPath(localStorage.getItem(CFG_PATH_KEY));
+  }
+}
+const state = {
+  token: localStorage.getItem(TOKEN_KEY) || '',
+  tab: 'dashboard',
+  filter: '全部',
+  orders: [],
+  announcements: [],
+  meta: {},
+  annId: null,
+  lastOrder: null,
+  lastSerial: '',
+  currentOrder: null,
+};
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let toastTimer = null;
+function toast(msg, type='') {
+  const el = $('toast');
+  el.textContent = msg;
+  el.className = 'toast' + (type ? ' ' + type : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+}
+async function copyText(text, okMsg='已复制') {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      throw new Error('fallback');
+    }
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  }
+  toast(okMsg, 'ok');
+}
+async function api(path, body, method='POST') {
+  const headers = {'Content-Type':'application/json'};
+  if (state.token) headers['Authorization'] = 'Bearer ' + state.token;
+  const apiBase = getApiBase(); if (!apiBase) throw new Error('请先填写后端服务地址'); const resp = await fetch(apiBase + path, {
+    method,
+    headers,
+    body: method === 'GET' ? undefined : JSON.stringify(body || {}),
+  });
+  let data = {};
+  try { data = await resp.json(); } catch {}
+  if (resp.status === 401 && path !== '/api/login') {
+    logout(true);
+    throw new Error(data.message || '登录已过期');
+  }
+  if (!resp.ok || data.ok === false) {
+    throw new Error(data.message || ('HTTP ' + resp.status));
+  }
+  return data;
+}
+function showApp() {
+  $('lock-screen').classList.add('hidden');
+  $('app').classList.remove('hidden');
+}
+function logout(silent=false) {
+  state.token = '';
+  localStorage.removeItem(TOKEN_KEY);
+  closeSheet();
+  $('app').classList.add('hidden');
+  $('lock-screen').classList.remove('hidden');
+  $('login-pw').value = '';
+  if (!silent) toast('已锁定退出');
+}
+$('btn-logout').onclick = () => logout(false);
+$('btn-refresh').onclick = () => loadState(true);
+$('login-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const errEl = $('login-err');
+  errEl.classList.add('hidden');
+  const btn = $('login-btn');
+  btn.disabled = true; btn.textContent = '验证中…';
+  try {
+    const u = normUrl($('cfg-url').value || localStorage.getItem(CFG_URL_KEY));
+    const p = normPath($('cfg-path').value || localStorage.getItem(CFG_PATH_KEY));
+    if (!/^https:\/\//i.test(u)) throw new Error('后端地址需以 https:// 开头');
+    localStorage.setItem(CFG_URL_KEY, u);
+    localStorage.setItem(CFG_PATH_KEY, p);
+    toggleConnEdit(false);
+    const res = await api('/api/login', {password: $('login-pw').value});
+    state.token = res.token;
+    localStorage.setItem(TOKEN_KEY, res.token);
+    showApp();
+    await loadState(false);
+  } catch (err) {
+    errEl.textContent = err.message || '登录失败';
+    errEl.classList.remove('hidden');
+  } finally {
+    btn.disabled = false; btn.textContent = '解锁进入';
+  }
+};
+async function loadState(showOk=false) {
+  const icon = $('refresh-icon');
+  icon.classList.add('spin');
+  try {
+    const res = await api('/api/state', null, 'GET');
+    state.orders = res.orders || [];
+    state.announcements = res.announcements || [];
+    state.meta = res.meta || {};
+    $('co-derived').checked = !!state.meta.has_derive_seed;
+    renderAll();
+    if (showOk) toast('已同步最新数据（' + state.orders.length + ' 单）', 'ok');
+  } catch (err) {
+    toast(err.message || '同步失败', 'err');
+  } finally {
+    icon.classList.remove('spin');
+  }
+}
+const TAB_TITLES = {dashboard:'总览','new-order':'新建发单',licenses:'订单与售后',announcements:'公告与更新'};
+function goTab(tab, optFilter) {
+  state.tab = tab;
+  if (optFilter) state.filter = optFilter;
+  ['dashboard','new-order','licenses','announcements'].forEach((k) => {
+    $('tab-' + k).classList.toggle('hidden', k !== tab);
+  });
+  document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  $('top-title').textContent = TAB_TITLES[tab] || 'GardenAuth';
+  renderAll();
+  document.querySelector('main').scrollTop = 0;
+}
+function statusPill(o) {
+  if (o.revoked) return '<span class="pill p-bad">已吊销</span>';
+  if (o.devices.length >= 2) return '<span class="pill p-brand">2/2 已满</span>';
+  if (o.devices.length === 1) return '<span class="pill p-ok">1/2 已绑</span>';
+  return '<span class="pill p-idle">未绑定</span>';
+}
+function matchFilter(o, label) {
+  if (label === '全部') return true;
+  if (label === '待登记') return !o.revoked && o.devices.length === 0;
+  if (label === '已登记') return !o.revoked && o.devices.length > 0;
+  if (label === '已满 2 台') return !o.revoked && o.devices.length >= 2;
+  if (label === '解绑 ≥ 4 次') return Number(o.unbinds || 0) >= 4;
+  if (label === '已吊销') return !!o.revoked;
+  return true;
+}
+function orderRowHTML(o) {
+  const maxU = state.meta.max_deactivations || 5;
+  const uCls = o.unbinds >= maxU ? 'color:var(--bad);font-weight:700;' : (o.unbinds >= 4 ? 'color:var(--warn);font-weight:600;' : '');
+  return `<button type="button" class="list-item" onclick="openOrder('${esc(o.key_hash)}')">
+    <div class="li-top"><span class="li-title mono">${esc(o.number || o.id)}</span>${statusPill(o)}</div>
+    <div class="li-meta">
+      <span class="mono">${esc(o.id)}</span>
+      <span>${esc((o.products||[]).join(' / '))}</span>
+      <span style="${uCls}">解绑 ${o.unbinds}/${maxU}</span>
+      ${o.note ? '<span>· ' + esc(o.note) + '</span>' : ''}
+    </div>
+  </button>`;
+}
+function renderDashboard() {
+  const total = state.orders.length;
+  const devs = state.orders.reduce((n, o) => n + (o.devices || []).length, 0);
+  const full = state.orders.filter((o) => !o.revoked && (o.devices || []).length >= 2).length;
+  const warn = state.orders.filter((o) => Number(o.unbinds || 0) >= 4).length;
+  $('st-total').textContent = total;
+  $('st-devs').textContent = devs;
+  $('st-full').textContent = full;
+  $('st-warn').textContent = warn;
+  $('st-meta').textContent = 'proto ' + (state.meta.proto || 2) + ' · ' + (state.meta.kid || 'k1');
+  const recent = state.orders.slice(0, 6);
+  $('recent-list').innerHTML = recent.length ? recent.map(orderRowHTML).join('') : '<div class="muted" style="text-align:center;padding:18px 0;">暂无订单记录</div>';
+}
+function renderLicenses() {
+  const labels = ['全部','待登记','已登记','已满 2 台','解绑 ≥ 4 次','已吊销'];
+  $('lic-chips').innerHTML = labels.map((lb) => {
+    const cnt = state.orders.filter((o) => matchFilter(o, lb)).length;
+    const cls = lb === state.filter ? 'chip on' : (lb === '解绑 ≥ 4 次' && cnt > 0 ? 'chip warn' : 'chip');
+    return `<button type="button" class="${cls}" onclick="state.filter='${lb}';renderLicenses()">${lb}${lb==='全部'?'':' '+cnt}</button>`;
+  }).join('');
+  const kw = ($('lic-search').value || '').trim().toLowerCase();
+  const list = state.orders.filter((o) => matchFilter(o, state.filter) && (!kw || [o.number,o.id,o.note,o.email,...(o.devices||[])].some((s) => String(s||'').toLowerCase().includes(kw))));
+  $('lic-list').innerHTML = list.length ? list.map(orderRowHTML).join('') : '<div class="card muted" style="text-align:center;padding:24px;">无匹配订单</div>';
+}
+function renderAnns() {
+  const el = $('ann-list');
+  el.innerHTML = state.announcements.length ? state.announcements.map((a) => `
+    <button type="button" class="list-item" style="background:${a.id===state.annId?'var(--brand-s)':'#F9FAFB'};border:1px solid var(--line);" onclick="editAnn('${esc(a.id)}')">
+      <div class="li-top">
+        <span class="li-title mono">${esc(a.version || '未命名')}</span>
+        <div style="display:flex;gap:4px;">
+          ${a.download_url ? '<span class="pill p-brand">含链接</span>' : ''}
+          ${a.active ? '<span class="pill p-ok">生效中</span>' : '<span class="pill p-idle">草稿</span>'}
+        </div>
+      </div>
+      <div class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(a.body || a.notes || '')}</div>
+    </button>`).join('') : '<div class="muted" style="padding:8px 0;">暂无公告</div>';
+}
+function editAnn(id) {
+  const row = id ? state.announcements.find((a) => a.id === id) : null;
+  state.annId = row ? row.id : null;
+  $('ann-form-title').textContent = row ? '编辑公告 · ' + (row.version || '') : '新建公告';
+  $('ann-del-btn').classList.toggle('hidden', !row);
+  $('ann-version').value = row ? (row.version || '') : '';
+  $('ann-notes').value = row ? (row.notes || '') : '';
+  $('ann-body').value = row ? (row.body || '') : '';
+  $('ann-contact').value = row ? (row.contact || '') : '';
+  $('ann-dl').value = row ? (row.download_url || '') : '';
+  $('ann-active').checked = row ? !!row.active : false;
+  renderAnns();
+}
+function bumpVer(op) {
+  const raw = ($('ann-version').value || '1.0.0').trim().replace(/^v/i,'');
+  const p = raw.split('.').map((x) => Math.max(0, parseInt(x, 10) || 0));
+  while (p.length < 3) p.push(0);
+  if (op === 'patch+') p[2] += 1;
+  else if (op === 'patch-') p[2] = Math.max(0, p[2] - 1);
+  else if (op === 'minor+') { p[1] += 1; p[2] = 0; }
+  else if (op === 'major+') { p[0] += 1; p[1] = 0; p[2] = 0; }
+  $('ann-version').value = p.slice(0,3).join('.');
+}
+$('ann-form').onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    const res = await api('/api/announcements/save', {
+      id: state.annId,
+      version: $('ann-version').value,
+      notes: $('ann-notes').value,
+      body: $('ann-body').value,
+      contact: $('ann-contact').value,
+      download_url: $('ann-dl').value,
+      active: $('ann-active').checked,
+    });
+    state.announcements = res.announcements || [];
+    editAnn(state.announcements[0] ? state.announcements[0].id : null);
+    toast('公告已保存并即时生效', 'ok');
+  } catch (err) { toast(err.message, 'err'); }
+};
+async function deleteAnn() {
+  if (!state.annId) return;
+  const row = state.announcements.find((a) => a.id === state.annId);
+  const tip = row && row.active ? '该公告当前正在生效！删除后客户端将暂时读不到公告。确认删除？' : '确认删除这条公告？';
+  if (!confirm(tip)) return;
+  try {
+    const res = await api('/api/announcements/delete', {id: state.annId});
+    state.announcements = res.announcements || [];
+    editAnn(state.announcements[0] ? state.announcements[0].id : null);
+    toast('公告已删除', 'ok');
+  } catch (err) { toast(err.message, 'err'); }
+}
+$('create-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const products = [];
+  if ($('co-blender').checked) products.push('blender');
+  if ($('co-rhino').checked) products.push('rhino');
+  if (!products.length) return toast('请至少选择一个产品', 'err');
+  const btn = $('co-submit');
+  btn.disabled = true; btn.textContent = '写入中…';
+  try {
+    const res = await api('/api/orders/create', {
+      prefix: $('co-prefix').value,
+      order_no: $('co-order').value,
+      products,
+      derived: $('co-derived').checked,
+      note: $('co-note').value,
+      email: $('co-email').value,
+    });
+    state.orders.unshift(res.order);
+    state.lastOrder = res.order;
+    state.lastSerial = res.serial;
+    $('res-meta').textContent = res.order.number + ' · ' + res.order.id + ' · ' + res.order.products.join(' + ');
+    $('res-serial').textContent = res.serial;
+    $('create-card').classList.add('hidden');
+    $('result-card').classList.remove('hidden');
+    toast('开单成功，已写入飞书', 'ok');
+  } catch (err) {
+    toast(err.message, 'err');
+  } finally {
+    btn.disabled = false; btn.textContent = '写入飞书并生成序列号';
+  }
+};
+function resetCreate() {
+  $('co-order').value = '';
+  $('co-note').value = '';
+  $('co-email').value = '';
+  $('result-card').classList.add('hidden');
+  $('create-card').classList.remove('hidden');
+}
+function copyDispatch(o, serial) {
+  if (!o || !serial) return;
+  const maxU = state.meta.max_deactivations || 5;
+  const actAnn = state.announcements.find((a) => a.active);
+  const lines = [
+    '【Graft3DM 授权发码】',
+    '订单号：' + o.number,
+    '授权产品：' + (o.products || []).join(' + '),
+    '序列号：' + serial,
+    '使用方式：打开 Graft3DM 插件 → 授权激活 → 粘贴序列号点击激活即可（支持 2 台设备，年度可解绑 ' + maxU + ' 次）。',
+  ];
+  if (actAnn && actAnn.download_url) lines.push('下载地址：' + actAnn.download_url);
+  if (actAnn && actAnn.contact) lines.push('售后联系：' + actAnn.contact);
+  copyText(lines.join('\n'), '发客话术已复制');
+}
+function replaceOrder(updated) {
+  state.orders = state.orders.map((x) => x.key_hash === updated.key_hash ? updated : x);
+  state.currentOrder = updated;
+  renderAll();
+}
+function openOrder(kh) {
+  const o = state.orders.find((x) => x.key_hash === kh);
+  if (!o) return;
+  state.currentOrder = o;
+  const maxU = state.meta.max_deactivations || 5;
+  const devsHtml = (o.devices || []).length
+    ? o.devices.map((fp) => `<div class="dev-item">
+        <span class="dev-fp mono">${esc(fp)}</span>
+        <button type="button" class="btn btn-bad btn-sm" onclick="forceUnbind('${esc(fp)}')">强制解绑</button>
+      </div>`).join('')
+    : '<div class="muted" style="padding:6px 0;">暂无已绑定设备</div>';
+  $('sheet-body').innerHTML = `
+    <div class="sheet-handle"></div>
+    <div class="row-head" style="margin-bottom:4px;">
+      <div>
+        <div class="muted mono">${esc(o.id)}</div>
+        <h2 class="mono" style="font-size:16px;word-break:break-all;">${esc(o.number)}</h2>
+      </div>
+      ${statusPill(o)}
+    </div>
+    <div class="muted" style="margin-bottom:12px;">${esc((o.products||[]).join(' + '))} · 创建 ${esc(o.created || '—')}<br>首激 ${esc(o.activated || '—')} · 活跃 ${esc(o.last || '—')}</div>
+    <div class="card">
+      <div class="row-head"><h2>设备与解绑</h2><span class="muted mono">${o.devices.length}/2 台 · 解绑 ${o.unbinds}/${maxU}</span></div>
+      ${devsHtml}
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin:8px 0 10px;">
+        <input id="sh-count-unbind" type="checkbox" style="width:16px;height:16px;accent-color:var(--brand);" />
+        <span>强制解绑时计入近 365 天解绑次数（默认不计次）</span>
+      </label>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+        <span class="muted">调整解绑次数：</span>
+        <input id="sh-unbinds" type="number" min="0" max="50" value="${o.unbinds}" class="input mono" style="width:72px;padding:6px 8px;" />
+        <button type="button" class="btn btn-sec btn-sm" onclick="$('sh-unbinds').value='0'">清零</button>
+        <button type="button" class="btn btn-sec btn-sm" onclick="const i=$('sh-unbinds');i.value=Math.max(0,(+i.value||0)-1)">-1</button>
+        <button type="button" class="btn btn-sec btn-sm" onclick="const i=$('sh-unbinds');i.value=Math.min(50,(+i.value||0)+1)">+1</button>
+        <button type="button" class="btn btn-pri btn-sm" onclick="saveUnbinds()">保存次数</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row-head"><h2>客户信息</h2></div>
+      <div class="field"><label>备注</label><input id="sh-note" class="input" value="${esc(o.note)}" /></div>
+      <div class="field"><label>邮箱</label><input id="sh-email" type="email" class="input" value="${esc(o.email)}" /></div>
+      <button type="button" class="btn btn-sec btn-block" onclick="saveOrderMeta()">保存备注与邮箱</button>
+    </div>
+    <div id="sh-reissue-box" class="card hidden">
+      <div class="row-head"><h2>补发序列号</h2></div>
+      <div class="serial-box" style="margin:6px 0 10px;"><div class="serial-code mono" id="sh-serial"></div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button type="button" class="btn btn-sec" onclick="copyText($('sh-serial').textContent,'序列号已复制')">复制序列号</button>
+        <button type="button" class="btn btn-pri" onclick="copyDispatch(state.currentOrder,$('sh-serial').textContent)">复制话术</button>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+      <button type="button" class="btn btn-ok" onclick="reissueOrder()">补发序列号</button>
+      <button type="button" class="btn ${o.revoked?'btn-ok':'btn-bad'}" onclick="toggleRevoke()">${o.revoked?'恢复授权':'吊销授权'}</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <button type="button" class="btn btn-bad" onclick="deleteOrder()">删除订单</button>
+      <button type="button" class="btn btn-sec" onclick="closeSheet()">关闭</button>
+    </div>
+  `;
+  $('sheet-mask').classList.remove('hidden');
+}
+function closeSheet() { $('sheet-mask').classList.add('hidden'); }
+async function forceUnbind(fp) {
+  const o = state.currentOrder;
+  const count = !!$('sh-count-unbind')?.checked;
+  if (!confirm('确认强制移除此设备？' + (count ? '（将计入解绑次数）' : '（不计入解绑次数）'))) return;
+  try {
+    const res = await api('/api/orders/unbind-device', {key_hash:o.key_hash,record_id:o.record_id,fp,count_unbind:count});
+    replaceOrder(res.order); openOrder(o.key_hash);
+    toast('设备已移除', 'ok');
+  } catch (err) { toast(err.message, 'err'); }
+}
+async function saveUnbinds() {
+  const o = state.currentOrder;
+  const n = parseInt($('sh-unbinds').value, 10);
+  if (isNaN(n) || n < 0 || n > 50) return toast('请输入 0–50 的整数', 'err');
+  try {
+    const res = await api('/api/orders/set-unbinds', {key_hash:o.key_hash,record_id:o.record_id,unbinds:n});
+    replaceOrder(res.order); openOrder(o.key_hash);
+    toast('解绑次数已更新为 ' + n, 'ok');
+  } catch (err) { toast(err.message, 'err'); }
+}
+async function saveOrderMeta() {
+  const o = state.currentOrder;
+  try {
+    const res = await api('/api/orders/edit', {key_hash:o.key_hash,record_id:o.record_id,note:$('sh-note').value,email:$('sh-email').value});
+    replaceOrder(res.order);
+    toast('备注已保存', 'ok');
+  } catch (err) { toast(err.message, 'err'); }
+}
+async function toggleRevoke() {
+  const o = state.currentOrder;
+  if (!confirm('确认' + (o.revoked ? '恢复' : '吊销') + '订单 ' + o.number + '？')) return;
+  try {
+    const res = await api('/api/orders/revoke', {key_hash:o.key_hash,record_id:o.record_id,revoked:!o.revoked});
+    replaceOrder(res.order); openOrder(o.key_hash);
+    toast(res.order.revoked ? '已吊销' : '已恢复', 'ok');
+  } catch (err) { toast(err.message, 'err'); }
+}
+async function reissueOrder() {
+  const o = state.currentOrder;
+  try {
+    const res = await api('/api/orders/reissue', {key_hash:o.key_hash,record_id:o.record_id});
+    $('sh-serial').textContent = res.serial;
+    $('sh-reissue-box').classList.remove('hidden');
+    toast('序列号已计算，可直接复制', 'ok');
+  } catch (err) { toast(err.message, 'err'); }
+}
+async function deleteOrder() {
+  const o = state.currentOrder;
+  if (!confirm('确认永久删除订单 ' + o.number + '？此操作不可撤销！')) return;
+  try {
+    await api('/api/orders/delete', {key_hash:o.key_hash,record_id:o.record_id});
+    state.orders = state.orders.filter((x) => x.key_hash !== o.key_hash);
+    closeSheet(); renderAll();
+    toast('订单已删除', 'ok');
+  } catch (err) { toast(err.message, 'err'); }
+}
+function renderAll() {
+  renderDashboard();
+  renderLicenses();
+  renderAnns();
+}
+$('cfg-url').value = normUrl(localStorage.getItem(CFG_URL_KEY));
+$('cfg-path').value = localStorage.getItem(CFG_PATH_KEY) || '';
+toggleConnEdit(false);
+if (state.token && getApiBase()) {
+  showApp();
+  loadState(false);
+}
+</script>
+</body>
+</html>
