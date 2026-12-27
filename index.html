@@ -510,14 +510,17 @@ function matchFilter(o, label) {
 function orderRowHTML(o) {
   const maxU = state.meta.max_deactivations || 5;
   const uCls = o.unbinds >= maxU ? 'color:var(--bad);font-weight:700;' : (o.unbinds >= 4 ? 'color:var(--warn);font-weight:600;' : '');
+  const verBadge = o.client_version ? '<span class="pill p-brand mono">' + esc(o.client_version) + '</span>' : '';
+  const devNames = (o.device_details || []).map((d) => d.name).filter(Boolean);
   return `<button type="button" class="list-item" onclick="openOrder('${esc(o.key_hash)}')">
-    <div class="li-top"><span class="li-title mono">${esc(o.number || o.id)}</span>${statusPill(o)}</div>
+    <div class="li-top"><span class="li-title mono">${esc(o.number || o.id)}</span><div style="display:flex;gap:4px;align-items:center;">${verBadge}${statusPill(o)}</div></div>
     <div class="li-meta">
       <span class="mono">${esc(o.id)}</span>
       <span>${esc((o.products||[]).join(' / '))}</span>
       <span style="${uCls}">解绑 ${o.unbinds}/${maxU}</span>
       ${o.note ? '<span>· ' + esc(o.note) + '</span>' : ''}
     </div>
+    ${devNames.length ? '<div class="muted" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">设备：' + esc(devNames.join(' / ')) + '</div>' : ''}
   </button>`;
 }
 function renderDashboard() {
@@ -541,7 +544,12 @@ function renderLicenses() {
     return `<button type="button" class="${cls}" onclick="state.filter='${lb}';renderLicenses()">${lb}${lb==='全部'?'':' '+cnt}</button>`;
   }).join('');
   const kw = ($('lic-search').value || '').trim().toLowerCase();
-  const list = state.orders.filter((o) => matchFilter(o, state.filter) && (!kw || [o.number,o.id,o.note,o.email,...(o.devices||[])].some((s) => String(s||'').toLowerCase().includes(kw))));
+  const list = state.orders.filter((o) => {
+    if (!matchFilter(o, state.filter)) return false;
+    if (!kw) return true;
+    const devTokens = (o.device_details || []).flatMap((d) => [d.name, d.version, d.fp]);
+    return [o.number,o.id,o.note,o.email,o.client_version,...(o.devices||[]),...devTokens].some((s) => String(s||'').toLowerCase().includes(kw));
+  });
   $('lic-list').innerHTML = list.length ? list.map(orderRowHTML).join('') : '<div class="card muted" style="text-align:center;padding:24px;">无匹配订单</div>';
 }
 function renderAnns() {
@@ -673,11 +681,29 @@ function openOrder(kh) {
   if (!o) return;
   state.currentOrder = o;
   const maxU = state.meta.max_deactivations || 5;
-  const devsHtml = (o.devices || []).length
-    ? o.devices.map((fp) => `<div class="dev-item">
-        <span class="dev-fp mono">${esc(fp)}</span>
-        <button type="button" class="btn btn-bad btn-sm" onclick="forceUnbind('${esc(fp)}')">强制解绑</button>
-      </div>`).join('')
+  const evLabel = (ev) => ({upgrade:'自动升级',download:'下载更新',sync:'检查更新'}[ev] || '');
+  const devItems = (Array.isArray(o.device_details) && o.device_details.length)
+    ? o.device_details
+    : (o.devices || []).map((fp) => ({fp, name:'', version:'', last_seen:'', last_event:''}));
+  const devsHtml = devItems.length
+    ? devItems.map((d, idx) => {
+        const dName = d.name || '未命名设备（旧版激活）';
+        const evTag = evLabel(d.last_event);
+        const sub = [d.last_seen ? '活跃 ' + d.last_seen.slice(5, 16) : '', evTag].filter(Boolean).join(' · ');
+        return `<div class="dev-item" style="flex-direction:column;gap:6px;">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;width:100%;">
+            <div style="min-width:0;flex:1;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span style="font-size:13px;font-weight:700;word-break:break-all;">${idx+1}. ${esc(dName)}</span>
+                ${d.version ? '<span class="pill p-brand mono">' + esc(d.version) + '</span>' : ''}
+              </div>
+              ${sub ? '<div class="muted" style="margin-top:2px;">' + esc(sub) + '</div>' : ''}
+            </div>
+            <button type="button" class="btn btn-bad btn-sm" onclick="forceUnbind('${esc(d.fp)}','${esc(dName)}')">强制解绑</button>
+          </div>
+          <span class="dev-fp mono" style="font-size:10px;color:var(--muted);">${esc(d.fp)}</span>
+        </div>`;
+      }).join('')
     : '<div class="muted" style="padding:6px 0;">暂无已绑定设备</div>';
   $('sheet-body').innerHTML = `
     <div class="sheet-handle"></div>
@@ -686,9 +712,12 @@ function openOrder(kh) {
         <div class="muted mono">${esc(o.id)}</div>
         <h2 class="mono" style="font-size:16px;word-break:break-all;">${esc(o.number)}</h2>
       </div>
-      ${statusPill(o)}
+      <div style="display:flex;gap:4px;align-items:center;">
+        ${o.client_version ? '<span class="pill p-brand mono">' + esc(o.client_version) + '</span>' : ''}
+        ${statusPill(o)}
+      </div>
     </div>
-    <div class="muted" style="margin-bottom:12px;">${esc((o.products||[]).join(' + '))} · 创建 ${esc(o.created || '—')}<br>首激 ${esc(o.activated || '—')} · 活跃 ${esc(o.last || '—')}</div>
+    <div class="muted" style="margin-bottom:12px;">${esc((o.products||[]).join(' + '))} · 版本 ${esc(o.client_version || '—')} · 创建 ${esc(o.created || '—')}<br>首激 ${esc(o.activated || '—')} · 活跃 ${esc(o.last || '—')}</div>
     <div class="card">
       <div class="row-head"><h2>设备与解绑</h2><span class="muted mono">${o.devices.length}/2 台 · 解绑 ${o.unbinds}/${maxU}</span></div>
       ${devsHtml}
@@ -731,10 +760,11 @@ function openOrder(kh) {
   $('sheet-mask').classList.remove('hidden');
 }
 function closeSheet() { $('sheet-mask').classList.add('hidden'); }
-async function forceUnbind(fp) {
+async function forceUnbind(fp, devName='') {
   const o = state.currentOrder;
   const count = !!$('sh-count-unbind')?.checked;
-  if (!confirm('确认强制移除此设备？' + (count ? '（将计入解绑次数）' : '（不计入解绑次数）'))) return;
+  const targetLabel = devName ? ('设备「' + devName + '」') : '此设备';
+  if (!confirm('确认强制移除' + targetLabel + '？' + (count ? '（将计入解绑次数）' : '（不计入解绑次数）'))) return;
   try {
     const res = await api('/api/orders/unbind-device', {key_hash:o.key_hash,record_id:o.record_id,fp,count_unbind:count});
     replaceOrder(res.order); openOrder(o.key_hash);
